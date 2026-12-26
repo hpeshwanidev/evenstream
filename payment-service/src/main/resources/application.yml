@@ -1,0 +1,20 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/payment
+    username: evenstream
+    password: evenstream
+  kafka:
+    bootstrap-servers: localhost:9092
+  threads:
+    virtual:
+      enabled: true
+
+management:
+  endpoint:
+    health:
+      show-components: always
