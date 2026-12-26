@@ -59,6 +59,9 @@ class SettlementTest {
     private Settlements settlements;
 
     @Autowired
+    private Reconciliation reconciliation;
+
+    @Autowired
     private JdbcClient jdbc;
 
     @Autowired
@@ -119,6 +122,23 @@ class SettlementTest {
         assertThat(settlements.complete(new Claim(id, "alice", 100, "CAD", 1, stale), false, "late")).isFalse();
         assertThat(statusOf(id)).isEqualTo("SETTLED");
         assertThat(resultsFor(id)).isEqualTo(1);
+    }
+
+    @Test
+    void reconciliationReportsAPlantedMismatch() {
+        // The stub bank lists no transfers, so a payment marked settled here is one it never made.
+        BANK.set(body -> new Answer(200, "[]"));
+        var id = UUID.randomUUID();
+        jdbc.sql("""
+                        insert into settlements (payment_id, client_id, amount_cents, currency, status)
+                        values (?, 'alice', 100, 'CAD', 'SETTLED')""")
+                .param(id)
+                .update();
+
+        assertThat(reconciliation.run())
+                .contains(new Reconciliation.Mismatch(id.toString(), "SETTLED here, unknown to the bank"));
+
+        jdbc.sql("delete from settlements where payment_id = ?").param(id).update();
     }
 
     private static PaymentEvent request() {
