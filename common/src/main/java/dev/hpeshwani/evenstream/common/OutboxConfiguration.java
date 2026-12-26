@@ -1,5 +1,7 @@
 package dev.hpeshwani.evenstream.common;
 
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.binder.MeterBinder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,6 +16,17 @@ public class OutboxConfiguration {
     @Bean
     Outbox outbox(JdbcClient jdbc, EventCodec codec) {
         return new Outbox(jdbc, codec);
+    }
+
+    /** How long the oldest unsent event has been waiting. It climbs when Kafka is unreachable. */
+    @Bean
+    MeterBinder outboxAge(JdbcClient jdbc) {
+        return meters -> Gauge.builder("evenstream.outbox.oldest.seconds", () -> jdbc.sql("""
+                        select coalesce(extract(epoch from now() - min(created_at)), 0)
+                        from outbox where published_at is null""")
+                        .query(Double.class)
+                        .single())
+                .register(meters);
     }
 
     @Bean

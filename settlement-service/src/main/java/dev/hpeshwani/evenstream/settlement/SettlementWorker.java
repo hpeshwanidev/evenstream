@@ -1,5 +1,7 @@
 package dev.hpeshwani.evenstream.settlement;
 
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PreDestroy;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -23,10 +25,13 @@ public class SettlementWorker {
     private final Semaphore slots;
     private final ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor();
 
-    public SettlementWorker(Settlements settlements, BankClient bank, SettlementProperties properties) {
+    public SettlementWorker(
+            Settlements settlements, BankClient bank, SettlementProperties properties, MeterRegistry meters) {
         this.settlements = settlements;
         this.bank = bank;
         this.slots = new Semaphore(properties.maxConcurrentCalls());
+        Gauge.builder("evenstream.settlements.needs.review", () -> settlements.count("NEEDS_REVIEW"))
+                .register(meters);
     }
 
     @Scheduled(fixedDelayString = "${evenstream.settlement.poll:100ms}")
