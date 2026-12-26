@@ -117,7 +117,7 @@ Testcontainers runs real PostgreSQL and Kafka in the tests, so no database or br
 
 - Sending one request 100 times at once creates one payment and one bank transaction.
 - Publishing every event twice changes no result.
-- Killing each service at each step still ends with one bank transaction per payment.
+- Killing each service while payments are in flight still ends with one bank transaction per payment.
 - Payments accepted during a Kafka outage all finish after it returns.
 - A bank timeout never produces a rejection.
 - A forged webhook signature fails verification.
