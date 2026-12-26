@@ -18,7 +18,8 @@ spring:
         session.timeout.ms: 10000
         heartbeat.interval.ms: 3000
     listener:
-      ack-mode: record
+      # one consumer thread per partition
+      concurrency: 6
     producer:
       acks: all
       properties:
