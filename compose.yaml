@@ -63,6 +63,7 @@ services:
       args: { SERVICE: notification-service }
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notification
+      EVENSTREAM_WEBHOOKS_URL: http://bank-simulator:8083/demo/webhooks
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     ports: ["127.0.0.1:8082:8082"]
     depends_on: *infrastructure
