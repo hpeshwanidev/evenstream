@@ -39,6 +39,12 @@ public class DeliveryWorker {
 
     @Scheduled(fixedDelayString = "${evenstream.webhooks.poll:200ms}")
     public void poll() throws InterruptedException {
+        while (deliverBatch() == BATCH) {
+            // keep going while a full batch is waiting
+        }
+    }
+
+    private int deliverBatch() throws InterruptedException {
         // Pushing next_attempt_at into the future is the lease: a crashed worker's rows come due again.
         List<Delivery> due = jdbc.sql("""
                         update webhook_deliveries
@@ -58,6 +64,7 @@ public class DeliveryWorker {
         threads.invokeAll(due.stream()
                 .map(delivery -> Executors.callable(() -> deliver(delivery)))
                 .toList());
+        return due.size();
     }
 
     private void deliver(Delivery delivery) {
