@@ -13,6 +13,10 @@ spring:
     consumer:
       group-id: settlement
       auto-offset-reset: earliest
+      properties:
+        # how long a dead consumer keeps its partitions before another takes them
+        session.timeout.ms: 10000
+        heartbeat.interval.ms: 3000
     listener:
       ack-mode: record
     producer:

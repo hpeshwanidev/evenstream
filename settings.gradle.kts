@@ -1,6 +1,6 @@
 rootProject.name = "evenstream"
 
-include("common", "payment-service", "settlement-service", "notification-service", "bank-simulator", "test-support")
+include("common", "end-to-end-tests", "payment-service", "settlement-service", "notification-service", "bank-simulator", "test-support")
 
 dependencyResolutionManagement {
     repositories {
