@@ -96,6 +96,37 @@ class PaymentApiTest {
                 .isEqualTo(1));
     }
 
+    @Test
+    void aRepeatedResultChangesNothing() throws Exception {
+        var id = UUID.fromString(create("alice", 100).get("id").asString());
+        var settled = PaymentEvent.of(PaymentEvent.Type.PAYMENT_SETTLED, id, "alice", 100, "CAD", null);
+        var lateRejection = PaymentEvent.of(PaymentEvent.Type.PAYMENT_REJECTED, id, "alice", 100, "CAD", "late");
+
+        for (var event : List.of(settled, settled, lateRejection)) {
+            kafka.send(Topics.RESULTS, id.toString(), codec.write(event)).get();
+        }
+
+        await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> assertThat(count(
+                        "select count(*) from processed_events where event_id in (?, ?)",
+                        settled.eventId(), lateRejection.eventId()))
+                .isEqualTo(2));
+        assertThat(json.readTree(get("alice", id.toString()).body()).get("status").asString())
+                .isEqualTo("SETTLED");
+    }
+
+    @Test
+    void anUnreadableMessageDoesNotBlockTheNextOne() throws Exception {
+        var id = UUID.fromString(create("alice", 100).get("id").asString());
+        var settled = PaymentEvent.of(PaymentEvent.Type.PAYMENT_SETTLED, id, "alice", 100, "CAD", null);
+
+        kafka.send(Topics.RESULTS, id.toString(), "not json").get();
+        kafka.send(Topics.RESULTS, id.toString(), codec.write(settled)).get();
+
+        await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> assertThat(count(
+                        "select count(*) from payments where id = ? and status = 'SETTLED'", id))
+                .isEqualTo(1));
+    }
+
     private int count(String sql, Object... params) {
         return jdbc.sql(sql).params(params).query(Integer.class).single();
     }
